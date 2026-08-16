@@ -5,12 +5,21 @@ import type { McpUiResourceCsp } from "@modelcontextprotocol/ext-apps/app-bridge
  * `_meta.ui.csp`. Each entry is server-supplied and untrusted: it MUST NOT
  * inject extra directives (`;`) or break out of the meta attribute
  * (`"`, `<`, `>`). Only common source forms are accepted —
+ * a CSP keyword token (`'unsafe-eval'`, `'wasm-unsafe-eval'`, …),
  * `scheme://host[:port][/path]`, scheme-only (`data:`, `blob:`), `*`, and
  * wildcard hosts (`*.example.com`, `https://*.example.com`); anything else is
  * dropped by {@link approveCspSources}.
+ *
+ * The keyword alternative is a single-quoted token of lowercase letters and
+ * hyphens only (`'[a-z][a-z-]*'`). It contains no injection characters
+ * (`;`, `"`, `<`, `>`, whitespace), so it is safe inside the `<meta>` attribute
+ * while still passing through keywords the CSP spec allows in these directives
+ * (e.g. `'unsafe-eval'`, `'wasm-unsafe-eval'`, `'unsafe-hashes'`,
+ * `'unsafe-inline'`). Hash/nonce keywords (`'sha256-…'`, `'nonce-…'`) contain
+ * additional characters and are intentionally NOT matched here.
  */
 export const SAFE_CSP_SOURCE =
-  /^(?:\*|[a-zA-Z][a-zA-Z0-9+.-]*:(?:\/\/(?:\*\.)?[A-Za-z0-9._~%!$&'()*+,=@:-]+(?::\d+)?(?:\/[A-Za-z0-9._~%!$&'()*+,=@:/-]*)?)?|(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)$/;
+  /^(?:'[a-z][a-z-]*'|\*|[a-zA-Z][a-zA-Z0-9+.-]*:(?:\/\/(?:\*\.)?[A-Za-z0-9._~%!$&'()*+,=@:-]+(?::\d+)?(?:\/[A-Za-z0-9._~%!$&'()*+,=@:/-]*)?)?|(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)$/;
 
 /**
  * Identity helper that pins `CSP_KEYS` to an exhaustive, valid key list at

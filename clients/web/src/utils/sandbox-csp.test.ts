@@ -25,6 +25,13 @@ describe("SAFE_CSP_SOURCE", () => {
     "HTTPS://api.example.com",
     "WSS://realtime.service.com",
     "Https://*.cloudflare.com",
+    // CSP keyword tokens are single-quoted and contain no injection characters,
+    // so they pass through to the directive (issue #2012 — 'unsafe-eval' was
+    // being dropped, crashing MCP Apps that need a wasm/eval-capable script-src).
+    "'unsafe-eval'",
+    "'wasm-unsafe-eval'",
+    "'unsafe-hashes'",
+    "'unsafe-inline'",
   ])("accepts %s", (s) => {
     expect(SAFE_CSP_SOURCE.test(s)).toBe(true);
   });
@@ -38,6 +45,16 @@ describe("SAFE_CSP_SOURCE", () => {
     "https://a.com ",
     "",
     "javascript:alert(1)//;x",
+    // A quoted token must still be injection-free: anything carrying a directive
+    // separator, quote, or angle bracket inside the quotes is rejected, and an
+    // unterminated / empty quote is not a keyword.
+    "'unsafe-eval'; script-src *",
+    "'; script-src *'",
+    "'a\"b'",
+    "'a<b'",
+    "''",
+    "'unsafe eval'",
+    "'UNSAFE-EVAL'",
   ])("rejects %s", (s) => {
     expect(SAFE_CSP_SOURCE.test(s)).toBe(false);
   });
